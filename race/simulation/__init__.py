@@ -59,7 +59,7 @@ class SimulationScenario:
                     "delay_minutes": 0
                 }
             ],
-            "intersections": 15,
+            "intersections": 20,
             "traffic_density": "high",
             "special_events": [
                 {"time_offset": 300, "type": "traffic_jam", "intersection": "KORAMANGALA"},
@@ -201,12 +201,12 @@ class EmergencySimulation:
     
     def _setup_intersections(self):
         """Initialize intersection agents using database intersection IDs"""
-        intersection_count = self.scenario.get("intersections", 10)
+        intersection_count = self.scenario.get("intersections", 20)
         
-        # Generate intersections for the scenario
+        # Generate intersections for the scenario (use all available database intersections)
         intersection_data = generate_bangalore_intersections(intersection_count)
         
-        for i, data in enumerate(intersection_data[:intersection_count]):
+        for i, data in enumerate(intersection_data):
             # Use the actual intersection_id from the database instead of INT_XXX
             intersection_id = data["intersection_id"]
             
@@ -549,10 +549,8 @@ class EmergencySimulation:
                 self.performance_metrics["completed_rides"]
             )
         
-        # Count preemption events
-        preemption_events = [e for e in self.simulation_events 
-                           if e.event_type in ["preemption_started", "intersection_preempted"]]
-        self.performance_metrics["total_intersections_preempted"] = len(preemption_events)
+        # Count preemption events from central registry
+        self.performance_metrics["total_intersections_preempted"] = getattr(self.central_registry, 'intersections_preempted', 0)
         
         # Calculate preemption effectiveness (simplified)
         if self.performance_metrics["total_rides"] > 0:

@@ -54,6 +54,13 @@ class CentralRegistryServer:
         self.active_rides: Dict[str, AmbulanceRide] = {}
         self.ride_events: List[dict] = []
         
+        # Smart preemption plan management
+        self.active_preemption_plans: Dict[str, dict] = {}  # Key: "ride_id:intersection_id"
+        self.plan_eta_tolerance_seconds = 30  # Tolerance for ETA deviation before re-calculation
+        
+        # Performance tracking
+        self.intersections_preempted = 0  # Counter for successfully preempted intersections
+        
         # Communication interfaces (for POC, we'll use in-memory message queues)
         self.message_queues = {
             "ambulance_messages": [],
@@ -291,14 +298,32 @@ class CentralRegistryServer:
                 
                 # Check if ambulance is within threshold distance
                 if eta_seconds <= self.eta_threshold_seconds:
-                    if not ride.upcoming_intersection_plan:
-                        # Send preemption request to intersection
+                    plan_key = f"{ride.ride_id}:{ride.upcoming_intersection}"
+                    existing_plan = self.active_preemption_plans.get(plan_key)
+                    
+                    if not existing_plan:
+                        # No active plan for this intersection - create new one
+                        self.logger.warning(
+                            f"⚠️  PREEMPTION TRIGGER: {ride.ambulance_id} requesting preemption at "
+                            f"{ride.upcoming_intersection} (ETA: {eta_seconds}s, Lane: {ride.ambulance_lane_signal})"
+                        )
                         self._send_preemption_request(ride, eta_seconds)
                     else:
-                        # Validate existing plan
-                        if not self._validate_existing_plan(ride, eta_seconds):
-                            # Plan no longer valid, request revision
-                            self._send_plan_revision_request(ride, eta_seconds)
+                        # Validate if existing plan is still viable
+                        if self._should_recalculate_plan(existing_plan, eta_seconds, ride.ambulance_lane_signal):
+                            self.logger.warning(
+                                f"🔄 PLAN RECALCULATION: {ride.ambulance_id} ETA deviation detected for "
+                                f"{ride.upcoming_intersection} - Expected: {existing_plan['expected_eta']}s, "
+                                f"Actual: {eta_seconds}s (Δ{abs(eta_seconds - existing_plan['expected_eta'])}s)"
+                            )
+                            self._send_plan_revision_request(ride, eta_seconds, existing_plan)
+                        else:
+                            # Plan is still valid - no action needed
+                            self.logger.info(
+                                f"✅ PLAN VALID: {ride.ambulance_id} on track for {ride.upcoming_intersection} "
+                                f"- Expected: {existing_plan['expected_eta']}s, Current: {eta_seconds}s "
+                                f"(Δ{abs(eta_seconds - existing_plan['expected_eta'])}s within tolerance)"
+                            )
                 
                 # Check if ambulance has passed the intersection (simplified)
                 distance_to_intersection = haversine_distance(
@@ -349,6 +374,14 @@ class CentralRegistryServer:
                     "priority": Priority(message_data.get("priority", "high"))
                 })
                 
+                # Update intersections preempted counter for successful preemption
+                if intersection_response.get("status") == "success":
+                    self.intersections_preempted += 1
+                    self.logger.info(
+                        f"✅ Intersection {intersection_id} preempted successfully "
+                        f"(Total preempted: {self.intersections_preempted})"
+                    )
+                
                 self.logger.info(f"📨 Sent preemption request to {intersection_id}: {intersection_response}")
                 return {"status": "success", "intersection_response": intersection_response}
             else:
@@ -371,6 +404,18 @@ class CentralRegistryServer:
             timestamp=datetime.now()
         )
         
+        # Store the preemption request details for future validation
+        plan_key = f"{ride.ride_id}:{ride.upcoming_intersection}"
+        self.active_preemption_plans[plan_key] = {
+            "ride_id": ride.ride_id,
+            "intersection_id": ride.upcoming_intersection,
+            "ambulance_lane_signal": ride.ambulance_lane_signal,
+            "expected_eta": eta_seconds,
+            "requested_at": datetime.now(),
+            "plan_status": "requested",
+            "plan_data": None  # Will be populated when plan is received
+        }
+        
         # For POC, add to outbound message queue
         self.message_queues["outbound_messages"].append({
             "target": "intersection",
@@ -385,13 +430,13 @@ class CentralRegistryServer:
         })
         
         self.logger.info(
-            f"Preemption request sent for ride {ride.ride_id} "
+            f"📨 Preemption request sent for ride {ride.ride_id} "
             f"to intersection {ride.upcoming_intersection}, ETA: {eta_seconds}s"
         )
     
-    def _send_plan_revision_request(self, ride: AmbulanceRide, eta_seconds: int):
+    def _send_plan_revision_request(self, ride: AmbulanceRide, eta_seconds: int, existing_plan: dict):
         """Send plan revision request when ETA changes significantly"""
-        previous_eta = ride.upcoming_intersection_plan.total_preemption_duration
+        previous_eta = existing_plan["expected_eta"]
         
         message = {
             "message_type": "AMBULANCE_APPROACHING_DELAYED",
@@ -403,9 +448,16 @@ class CentralRegistryServer:
             "previous_eta": previous_eta,
             "eta_delta": eta_seconds - previous_eta,
             "priority": ride.priority.value,
-            "reason": "traffic_slowdown",
+            "reason": "traffic_condition_change",
             "timestamp": datetime.now().isoformat()
         }
+        
+        # Update stored plan with new ETA expectation
+        plan_key = f"{ride.ride_id}:{ride.upcoming_intersection}"
+        if plan_key in self.active_preemption_plans:
+            self.active_preemption_plans[plan_key]["expected_eta"] = eta_seconds
+            self.active_preemption_plans[plan_key]["plan_status"] = "revision_requested"
+            self.active_preemption_plans[plan_key]["revised_at"] = datetime.now()
         
         # Add to outbound message queue
         self.message_queues["outbound_messages"].append({
@@ -422,38 +474,71 @@ class CentralRegistryServer:
         })
         
         self.logger.info(
-            f"Plan revision requested for ride {ride.ride_id}, "
+            f"📝 Plan revision requested for ride {ride.ride_id}, "
             f"new ETA: {eta_seconds}s (was {previous_eta}s)"
         )
     
-    def _validate_existing_plan(self, ride: AmbulanceRide, current_eta: int) -> bool:
+    def _should_recalculate_plan(self, existing_plan: dict, current_eta: int, ambulance_lane: str) -> bool:
         """
-        Validate if existing preemption plan is still valid
+        Determine if preemption plan should be recalculated based on ETA deviation
         
-        Returns:
-            bool: True if plan is still valid, False if revision needed
-        """
-        if not ride.upcoming_intersection_plan:
-            return False
-        
-        plan = ride.upcoming_intersection_plan
-        target_signal = ride.ambulance_lane_signal
-        
-        # Check if ambulance will still arrive during green phase
-        if target_signal in plan.phase_schedule:
-            signal_action = plan.phase_schedule[target_signal]
-            signal_start_time = signal_action.start_time_offset
-            signal_duration = signal_action.duration
-            signal_end_time = signal_start_time + signal_duration
+        Args:
+            existing_plan: Stored plan data
+            current_eta: Current ETA to intersection
+            ambulance_lane: Current ambulance lane signal
             
-            # Allow 15-second tolerance
-            return (signal_start_time - 15) <= current_eta <= (signal_end_time - 15)
+        Returns:
+            bool: True if plan should be recalculated, False if current plan is still valid
+        """
+        if not existing_plan or existing_plan["plan_status"] not in ["active", "requested"]:
+            return True
+            
+        expected_eta = existing_plan["expected_eta"]
+        eta_deviation = abs(current_eta - expected_eta)
+        
+        # Recalculate if ETA deviation exceeds tolerance
+        if eta_deviation > self.plan_eta_tolerance_seconds:
+            self.logger.debug(
+                f"🎯 ETA deviation {eta_deviation}s exceeds tolerance {self.plan_eta_tolerance_seconds}s"
+            )
+            return True
+            
+        # Recalculate if ambulance changed lanes
+        if existing_plan["ambulance_lane_signal"] != ambulance_lane:
+            self.logger.debug(f"🛣️  Lane change detected: {existing_plan['ambulance_lane_signal']} → {ambulance_lane}")
+            return True
+            
+        # If we have detailed plan data, check timing compatibility
+        if existing_plan.get("plan_data") and "phase_schedule" in existing_plan["plan_data"]:
+            plan_data = existing_plan["plan_data"]
+            if ambulance_lane in plan_data["phase_schedule"]:
+                signal_phase = plan_data["phase_schedule"][ambulance_lane]
+                signal_start = signal_phase.get("start_time_offset", 0)
+                signal_duration = signal_phase.get("duration", 60)
+                signal_end = signal_start + signal_duration
+                
+                # Check if ambulance will arrive during the planned green phase
+                arrival_window_buffer = 10  # 10-second buffer
+                if not (signal_start - arrival_window_buffer <= current_eta <= signal_end + arrival_window_buffer):
+                    self.logger.debug(
+                        f"⏰ Ambulance will arrive at {current_eta}s, but green phase is {signal_start}s-{signal_end}s"
+                    )
+                    return True
         
         return False
     
     def _handle_intersection_crossed(self, ride: AmbulanceRide):
         """Handle ambulance crossing an intersection"""
         current_intersection = ride.upcoming_intersection
+        
+        # Clean up active preemption plan for crossed intersection
+        plan_key = f"{ride.ride_id}:{current_intersection}"
+        if plan_key in self.active_preemption_plans:
+            completed_plan = self.active_preemption_plans.pop(plan_key)
+            self.logger.info(
+                f"🏁 Preemption plan completed for {current_intersection} - "
+                f"Plan was active for {(datetime.now() - completed_plan['requested_at']).total_seconds():.1f}s"
+            )
         
         # Move to next intersection
         ride.current_intersection_index += 1
@@ -490,11 +575,24 @@ class CentralRegistryServer:
         """Handle preemption plan response from intersection agent"""
         try:
             ride_id = plan_data.get("ride_id")
+            intersection_id = plan_data.get("intersection_id")
             ride = self.active_rides.get(ride_id)
             
             if not ride:
                 self.logger.warning(f"Received plan for unknown ride: {ride_id}")
                 return
+            
+            # Update stored preemption plan with received plan data
+            plan_key = f"{ride_id}:{intersection_id}"
+            if plan_key in self.active_preemption_plans:
+                self.active_preemption_plans[plan_key]["plan_data"] = plan_data
+                self.active_preemption_plans[plan_key]["plan_status"] = "active"
+                self.active_preemption_plans[plan_key]["plan_received_at"] = datetime.now()
+                
+                self.logger.info(
+                    f"📋 Preemption plan activated for {intersection_id} - "
+                    f"Ambulance {ride.ambulance_id} expected in {self.active_preemption_plans[plan_key]['expected_eta']}s"
+                )
             
             # Create PreemptionPlan object (simplified for POC)
             ride.upcoming_intersection_plan = plan_data

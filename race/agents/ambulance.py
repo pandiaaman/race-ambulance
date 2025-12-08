@@ -362,6 +362,15 @@ class AmbulanceAgent:
             lane_signals = ["NORTH", "SOUTH", "EAST", "WEST", "NORTHEAST", "NORTHWEST", "SOUTHEAST", "SOUTHWEST"]
             self.ambulance_lane_signal = random.choice(lane_signals)
             
+            # Clear preemption request tracking for the new intersection (allow new request)
+            if hasattr(self, 'sent_preemption_requests'):
+                # Remove any old entries for previous intersections to prevent memory buildup
+                current_ride_requests = [req for req in self.sent_preemption_requests if req.startswith(f"{self.current_ride_id}:")]
+                # Keep only the last 2 intersections to handle edge cases
+                if len(current_ride_requests) > 2:
+                    oldest_request = min(current_ride_requests)
+                    self.sent_preemption_requests.discard(oldest_request)
+            
             self.logger.info(f"✅ Crossed intersection, moving to next: {self.upcoming_intersection_name}")
         else:
             # Reached final destination
@@ -369,26 +378,42 @@ class AmbulanceAgent:
             self._complete_ride()
     
     def _check_preemption_trigger(self, eta_info: dict):
-        """Check if preemption should be triggered"""
+        """Check if preemption should be triggered (only once per intersection)"""
         if eta_info["eta_seconds"] <= 180 and hasattr(self, 'upcoming_intersection_name'):
-            self.logger.warning(
-                f"⚠️  PREEMPTION TRIGGER: ETA to {self.upcoming_intersection_name} "
-                f"is {eta_info['eta_seconds']}s - requesting signal preemption for lane {getattr(self, 'ambulance_lane_signal', 'unknown')}"
-            )
+            # Check if we've already sent a preemption request for this intersection
+            preemption_key = f"{self.current_ride_id}:{self.upcoming_intersection_name}"
             
-            # Send preemption request to central registry
-            preemption_request = {
-                "message_type": "PREEMPTION_REQUEST",
-                "ambulance_id": self.ambulance_id,
-                "ride_id": self.current_ride_id,
-                "intersection_id": self.upcoming_intersection_name,
-                "eta_seconds": eta_info["eta_seconds"],
-                "ambulance_lane": getattr(self, 'ambulance_lane_signal', 'unknown'),
-                "priority": self.priority.value if self.priority else "high",
-                "timestamp": datetime.now().isoformat()
-            }
+            if not hasattr(self, 'sent_preemption_requests'):
+                self.sent_preemption_requests = set()
             
-            self._send_to_central_registry(preemption_request)
+            if preemption_key not in self.sent_preemption_requests:
+                # First time requesting preemption for this intersection
+                self.logger.warning(
+                    f"⚠️  PREEMPTION TRIGGER: ETA to {self.upcoming_intersection_name} "
+                    f"is {eta_info['eta_seconds']}s - requesting signal preemption for lane {getattr(self, 'ambulance_lane_signal', 'unknown')}"
+                )
+                
+                # Send preemption request to central registry
+                preemption_request = {
+                    "message_type": "PREEMPTION_REQUEST",
+                    "ambulance_id": self.ambulance_id,
+                    "ride_id": self.current_ride_id,
+                    "intersection_id": self.upcoming_intersection_name,
+                    "eta_seconds": eta_info["eta_seconds"],
+                    "ambulance_lane": getattr(self, 'ambulance_lane_signal', 'unknown'),
+                    "priority": self.priority.value if self.priority else "high",
+                    "timestamp": datetime.now().isoformat()
+                }
+                
+                self._send_to_central_registry(preemption_request)
+                
+                # Mark this intersection as having received a preemption request
+                self.sent_preemption_requests.add(preemption_key)
+                
+                self.logger.info(
+                    f"📝 Preemption request logged for {self.upcoming_intersection_name} - "
+                    f"Central Registry will now manage plan lifecycle"
+                )
     
     def _complete_ride(self):
         """Complete the current ride"""
