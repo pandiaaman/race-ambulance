@@ -1,0 +1,13 @@
+# Core Python libraries (built-in)
+# threading, time, logging, random, sqlite3, uuid, json, datetime, dataclasses, enum
+
+# No external dependencies required
+# This project uses only Python standard library modules
+
+# For development and testing (optional)
+# pytest>=6.0.0
+# pytest-asyncio>=0.18.0
+
+# Documentation
+# The system is designed to work with Python 3.7+ using only standard library modules
+# This ensures maximum compatibility and minimal setup requirements

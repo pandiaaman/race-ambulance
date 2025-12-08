@@ -1,0 +1,556 @@
+{
+  "scenario": {
+    "name": "Bangalore Rush Hour Emergency",
+    "description": "Critical ambulance during peak traffic hours",
+    "start_time": "2025-12-08 11:47:13.481817",
+    "duration_minutes": 15,
+    "ambulances": [
+      {
+        "ambulance_id": "AMB_001",
+        "source": "Location(latitude=12.9716, longitude=77.5946)",
+        "destination": "Location(latitude=12.9698, longitude=77.75)",
+        "priority": "Priority.CRITICAL",
+        "delay_minutes": 0
+      }
+    ],
+    "intersections": 15,
+    "traffic_density": "high",
+    "special_events": [
+      {
+        "time_offset": 300,
+        "type": "traffic_jam",
+        "intersection": "KORAMANGALA"
+      },
+      {
+        "time_offset": 600,
+        "type": "signal_malfunction",
+        "intersection": "MARATHAHALLI"
+      }
+    ]
+  },
+  "performance_metrics": {
+    "simulation_start": "2025-12-08 11:47:13.486132",
+    "simulation_end": "2025-12-08 11:51:59.639335",
+    "total_rides": 1,
+    "completed_rides": 1,
+    "total_intersections_preempted": 0,
+    "average_response_time": 285.933731,
+    "total_travel_time": 285.933731,
+    "total_expected_time": 600.9337310000001,
+    "total_time_saved": 315.00000000000006,
+    "preemption_effectiveness": 0.0
+  },
+  "total_events": 58,
+  "event_summary": {
+    "ride_started": 1,
+    "location_update": 56,
+    "ride_completed": 1
+  },
+  "agent_status": {
+    "central_registry": {
+      "server_status": "stopped",
+      "active_rides": 1,
+      "total_intersections": 20,
+      "active_intersections": 5,
+      "total_events": 0,
+      "timestamp": "2025-12-08T11:52:37.590458"
+    },
+    "ambulances": {
+      "AMB_001": {
+        "ambulance_id": "AMB_001",
+        "ride_id": null,
+        "ride_status": "completed",
+        "current_location": {
+          "latitude": 12.969084240135945,
+          "longitude": 77.59031534688786
+        },
+        "destination_location": null,
+        "speed_kmph": 29.031696075183877,
+        "heading_degrees": 90.66356180918706,
+        "priority": "critical",
+        "last_update": "2025-12-08T11:51:59.216983",
+        "location_updates_running": false,
+        "timestamp": "2025-12-08T11:52:37.590477"
+      }
+    },
+    "intersections": {
+      "SILK_BOARD": {
+        "intersection_id": "SILK_BOARD",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "SILK_BOARD_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "medium",
+            "direction": "North"
+          },
+          "SILK_BOARD_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "South"
+          },
+          "SILK_BOARD_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "East"
+          },
+          "SILK_BOARD_4": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:51:13.501803",
+        "timestamp": "2025-12-08T11:52:37.590487"
+      },
+      "ELECTRONIC_CITY": {
+        "intersection_id": "ELECTRONIC_CITY",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": true,
+        "signals": {
+          "ELECTRONIC_CITY_1": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "North"
+          },
+          "ELECTRONIC_CITY_2": {
+            "current_phase": "green",
+            "phase_remaining": 60,
+            "traffic_density": "low",
+            "direction": "South"
+          },
+          "ELECTRONIC_CITY_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "low",
+            "direction": "East"
+          }
+        },
+        "active_preemption_plan": true,
+        "last_heartbeat": "2025-12-08T11:51:13.502558",
+        "timestamp": "2025-12-08T11:52:37.590494"
+      },
+      "KORAMANGALA": {
+        "intersection_id": "KORAMANGALA",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "KORAMANGALA_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "high",
+            "direction": "North"
+          },
+          "KORAMANGALA_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "low",
+            "direction": "South"
+          },
+          "KORAMANGALA_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "East"
+          },
+          "KORAMANGALA_4": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:51:13.502611",
+        "timestamp": "2025-12-08T11:52:37.590502"
+      },
+      "INDIRANAGAR": {
+        "intersection_id": "INDIRANAGAR",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": true,
+        "signals": {
+          "INDIRANAGAR_1": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "North"
+          },
+          "INDIRANAGAR_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "South"
+          },
+          "INDIRANAGAR_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "East"
+          },
+          "INDIRANAGAR_4": {
+            "current_phase": "green",
+            "phase_remaining": 60,
+            "traffic_density": "low",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": true,
+        "last_heartbeat": "2025-12-08T11:51:13.501946",
+        "timestamp": "2025-12-08T11:52:37.590510"
+      },
+      "WHITEFIELD": {
+        "intersection_id": "WHITEFIELD",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": true,
+        "signals": {
+          "WHITEFIELD_1": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "North"
+          },
+          "WHITEFIELD_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "South"
+          },
+          "WHITEFIELD_3": {
+            "current_phase": "green",
+            "phase_remaining": 60,
+            "traffic_density": "medium",
+            "direction": "East"
+          }
+        },
+        "active_preemption_plan": true,
+        "last_heartbeat": "2025-12-08T11:51:13.503749",
+        "timestamp": "2025-12-08T11:52:37.590517"
+      },
+      "BANASHANKARI": {
+        "intersection_id": "BANASHANKARI",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": true,
+        "signals": {
+          "BANASHANKARI_1": {
+            "current_phase": "green",
+            "phase_remaining": 60,
+            "traffic_density": "low",
+            "direction": "North"
+          },
+          "BANASHANKARI_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "low",
+            "direction": "South"
+          },
+          "BANASHANKARI_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "East"
+          },
+          "BANASHANKARI_4": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": true,
+        "last_heartbeat": "2025-12-08T11:52:13.504829",
+        "timestamp": "2025-12-08T11:52:37.590524"
+      },
+      "MARATHAHALLI": {
+        "intersection_id": "MARATHAHALLI",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "MARATHAHALLI_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "high",
+            "direction": "North"
+          },
+          "MARATHAHALLI_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "South"
+          },
+          "MARATHAHALLI_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "low",
+            "direction": "East"
+          },
+          "MARATHAHALLI_4": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:52:13.506880",
+        "timestamp": "2025-12-08T11:52:37.590533"
+      },
+      "HSR_LAYOUT": {
+        "intersection_id": "HSR_LAYOUT",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "HSR_LAYOUT_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "high",
+            "direction": "North"
+          },
+          "HSR_LAYOUT_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "South"
+          },
+          "HSR_LAYOUT_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "East"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:52:13.504887",
+        "timestamp": "2025-12-08T11:52:37.590540"
+      },
+      "JP_NAGAR": {
+        "intersection_id": "JP_NAGAR",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "JP_NAGAR_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "medium",
+            "direction": "North"
+          },
+          "JP_NAGAR_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "South"
+          },
+          "JP_NAGAR_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "East"
+          },
+          "JP_NAGAR_4": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:52:13.504849",
+        "timestamp": "2025-12-08T11:52:37.590547"
+      },
+      "JAYANAGAR": {
+        "intersection_id": "JAYANAGAR",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": true,
+        "signals": {
+          "JAYANAGAR_1": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "low",
+            "direction": "North"
+          },
+          "JAYANAGAR_2": {
+            "current_phase": "green",
+            "phase_remaining": 60,
+            "traffic_density": "medium",
+            "direction": "South"
+          },
+          "JAYANAGAR_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "East"
+          },
+          "JAYANAGAR_4": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": true,
+        "last_heartbeat": "2025-12-08T11:52:13.504869",
+        "timestamp": "2025-12-08T11:52:37.590554"
+      },
+      "BTM_LAYOUT": {
+        "intersection_id": "BTM_LAYOUT",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "BTM_LAYOUT_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "low",
+            "direction": "North"
+          },
+          "BTM_LAYOUT_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "South"
+          },
+          "BTM_LAYOUT_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "East"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:52:13.506897",
+        "timestamp": "2025-12-08T11:52:37.590560"
+      },
+      "RICHMOND_CIRCLE": {
+        "intersection_id": "RICHMOND_CIRCLE",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "RICHMOND_CIRCLE_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "medium",
+            "direction": "North"
+          },
+          "RICHMOND_CIRCLE_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "South"
+          },
+          "RICHMOND_CIRCLE_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "East"
+          },
+          "RICHMOND_CIRCLE_4": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "West"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:52:13.506117",
+        "timestamp": "2025-12-08T11:52:37.590568"
+      },
+      "CUNNINGHAM_ROAD": {
+        "intersection_id": "CUNNINGHAM_ROAD",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "CUNNINGHAM_ROAD_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "high",
+            "direction": "North"
+          },
+          "CUNNINGHAM_ROAD_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "South"
+          },
+          "CUNNINGHAM_ROAD_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "East"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:52:13.504801",
+        "timestamp": "2025-12-08T11:52:37.590574"
+      },
+      "BRIGADE_ROAD": {
+        "intersection_id": "BRIGADE_ROAD",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": true,
+        "signals": {
+          "BRIGADE_ROAD_1": {
+            "current_phase": "green",
+            "phase_remaining": 60,
+            "traffic_density": "high",
+            "direction": "North"
+          },
+          "BRIGADE_ROAD_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "high",
+            "direction": "South"
+          }
+        },
+        "active_preemption_plan": true,
+        "last_heartbeat": "2025-12-08T11:52:13.504903",
+        "timestamp": "2025-12-08T11:52:37.590579"
+      },
+      "COMMERCIAL_ST": {
+        "intersection_id": "COMMERCIAL_ST",
+        "status": "active",
+        "active_signal": null,
+        "preemption_active": false,
+        "signals": {
+          "COMMERCIAL_ST_1": {
+            "current_phase": "green",
+            "phase_remaining": 30,
+            "traffic_density": "low",
+            "direction": "North"
+          },
+          "COMMERCIAL_ST_2": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "South"
+          },
+          "COMMERCIAL_ST_3": {
+            "current_phase": "red",
+            "phase_remaining": 0,
+            "traffic_density": "medium",
+            "direction": "East"
+          }
+        },
+        "active_preemption_plan": false,
+        "last_heartbeat": "2025-12-08T11:52:13.508619",
+        "timestamp": "2025-12-08T11:52:37.590586"
+      }
+    }
+  }
+}
